@@ -1,22 +1,14 @@
-# .gitignore
+# Build output
+/bin/
+coverage.out
 
-# ignore go files
-*.go
+# Test binaries and reports
+*.test
+*.out
 
-# ignore vendor directory
-vendor/
-
-# ignore node_modules directory
-node_modules/
-
-# ignore .env file
+# Local environment
 .env
 
-# ignore IDE temp files
-*.tmp
-
-# ignore IDE cache
+# Editors
 .idea/
-
-# ignore VSCode cache
 .vscode/

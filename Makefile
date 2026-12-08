@@ -1,56 +1,35 @@
-# Build script for dijkstra-go project
+GO ?= go
+BIN := bin/dijkstra
 
-# Project-specific variables
-NAME := dijkstra-go
+.PHONY: all fmt-check vet build test cover run clean
 
-# Target directories
-BINDIR := bin
-SRCDIR := src
-TESTDIR := test
+all: fmt-check vet test build
 
-# Dependencies
-PKG_ERRORS := github.com/pkg/errors
+# fmt-check fails when any file is not gofmt-formatted. It never rewrites
+# files, so CI and local runs report the same violations.
+fmt-check:
+	@unformatted="$$(gofmt -l .)"; \
+	if [ -n "$$unformatted" ]; then \
+		echo "gofmt required for:"; \
+		echo "$$unformatted"; \
+		exit 1; \
+	fi
 
-# Build rules
-.PHONY: all
-all: $(BINDIR)/dijkstra-go
+vet:
+	$(GO) vet ./...
 
-$(BINDIR)/dijkstra-go: $(BINDIR)/main $(BINDIR)/dijkstra $(BINDIR)/graph
-	go build -o $(BINDIR)/dijkstra-go $(SRCDIR)/main.go
+build:
+	$(GO) build -o $(BIN) ./cmd/dijkstra
 
-$(BINDIR)/main $(BINDIR)/dijkstra $(BINDIR)/graph:
-	go build -o $(BINDIR)/$@ $<
+test:
+	$(GO) test ./...
 
-# Test rules
-.PHONY: test
-test: $(TESTDIR)/test_dijkstra $(TESTDIR)/test_graph
-	go test -v $(TESTDIR)/test_dijkstra.go
-	go test -v $(TESTDIR)/test_graph.go
+cover:
+	$(GO) test ./... -coverprofile=coverage.out
+	$(GO) tool cover -func=coverage.out | tail -n 1
 
-$(TESTDIR)/test_dijkstra $(TESTDIR)/test_graph:
-	go build -o $(TESTDIR)/$@ $<
+run: build
+	./$(BIN) -start A -to E -edges "A:B:1,A:C:4,B:C:2,B:D:5,C:D:1,D:E:3"
 
-# Clean rule
-.PHONY: clean
 clean:
-	rm -f $(BINDIR)/* $(TESTDIR)/*
-	rm -rf $(BINDIR) $(TESTDIR)
-
-# Go mod management
-.PHONY: mod
-mod:
-	go mod tidy
-	go mod verify
-
-# Print help message
-.PHONY: help
-help:
-	@echo "Makefile for dijkstra-go project"
-	@echo "Targets:"
-	@echo "  all        Build the project"
-	@echo "  test       Run unit tests"
-	@echo "  clean      Clean up generated files"
-	@echo "  mod        Manage Go modules"
-
-# Default target
-.DEFAULT_GOAL := all
+	rm -rf bin coverage.out
